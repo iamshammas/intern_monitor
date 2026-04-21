@@ -59,32 +59,30 @@ def get_linkedin_last_post(linkedin_url):
     # TODO: Replace with real logic later
     return date(2026, 4, 18)
 
-
 def generate_weekly_data(student, week_start):
-    lc_count, total_solved = get_leetcode_data(student.leetcode_username, week_start)
-    last_post = get_linkedin_last_post(student.linkedin_url)
+    try:
+        lc_count, total_solved = get_leetcode_data(
+            student.leetcode_username,
+            week_start
+        )
+    except Exception:
+        # fallback if API fails
+        lc_count = 0
+        total_solved = 0
 
-    today = date.today()
-    seven_days_ago = today - timedelta(days=7)
-
+    # ✅ Only LeetCode logic now
     leetcode_ok = lc_count >= 3
-    linkedin_ok = last_post and (seven_days_ago <= last_post <= today)
 
     reasons = []
 
     if not leetcode_ok:
         reasons.append(f"LeetCode count is {lc_count}, below required 3")
 
-    if not linkedin_ok:
-        reasons.append(f"Haven't posted in last 7 days (last posted on {last_post})")
-
-    status = "OK" if (leetcode_ok and linkedin_ok) else "NOT_OK"
+    status = "OK" if leetcode_ok else "NOT_OK"
 
     return {
         "leetcode_count": lc_count,
         "total_solved": total_solved,
-        "linkedin_posted": linkedin_ok,
-        "linkedin_last_post_date": last_post,
         "status": status,
         "reason": " | ".join(reasons)
     }
