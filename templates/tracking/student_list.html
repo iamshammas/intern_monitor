@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Student Tracker</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f5f6fa;
+            padding: 20px;
+        }
+
+        h2 {
+            margin-bottom: 15px;
+        }
+
+        .top-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        button {
+            padding: 8px 12px;
+            border: none;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+
+        input, select {
+            padding: 8px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+        }
+
+        .btn-primary {
+            background: #273c75;
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #44bd32;
+            color: white;
+        }
+
+        .btn-action {
+            background: #0097e6;
+            color: white;
+        }
+
+        .btn-reset {
+            background: #7f8fa6;
+            color: white;
+        }
+
+        .message {
+            padding: 10px;
+            margin-bottom: 10px;
+            background: #dff9fb;
+            border-left: 4px solid #00a8ff;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th {
+            background: #2f3640;
+            color: white;
+            text-align: left;
+        }
+
+        th, td {
+            padding: 10px;
+            border: 1px solid #ddd;
+        }
+
+        tr:hover {
+            background: #f1f2f6;
+        }
+
+        .status-ok {
+            background-color: #e6ffed;
+        }
+
+        .status-bad {
+            background-color: #ffe6e6;
+        }
+
+        .badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+
+        .ok {
+            background: #44bd32;
+            color: white;
+        }
+
+        .bad {
+            background: #e84118;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+
+<h2>Students Weekly Status</h2>
+
+<!-- Messages -->
+{% if messages %}
+    {% for message in messages %}
+        <div class="message">{{ message }}</div>
+    {% endfor %}
+{% endif %}
+
+<!-- Top Actions -->
+<div class="top-bar">
+    <a href="{% url 'bulk_fetch' %}">
+        <button class="btn-primary">Fetch All</button>
+    </a>
+
+    <a href="{% url 'defaulters' %}">
+        <button class="btn-secondary">View Defaulters</button>
+    </a>
+    <a href="{% url 'dashboard' %}">
+        <button class="btn-primary">Dashboard</button>
+    </a>
+</div>
+
+<!-- 🔎 Search + Filter -->
+<div class="top-bar">
+    <form method="get" style="display:flex; gap:10px; flex-wrap:wrap;">
+
+        <!-- Search -->
+        <input type="text" name="search" placeholder="Search name..."
+               value="{{ search }}">
+
+        <!-- Batch filter -->
+        <select name="batch">
+            <option value="">All Batches</option>
+            {% for b in batches %}
+                <option value="{{ b }}" {% if b == selected_batch %}selected{% endif %}>
+                    {{ b }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <button type="submit" class="btn-primary">Apply</button>
+
+        <a href="{% url 'student_list' %}">
+            <button type="button" class="btn-reset">Reset</button>
+        </a>
+    </form>
+</div>
+
+<!-- Table -->
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Batch</th>
+            <th>LeetCode</th>
+            <th>Total Solved</th>
+            <!-- <th>LinkedIn</th> -->
+            <th>Status</th>
+            <th>Reason</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+
+    <tbody>
+    {% for item in data %}
+    <tr id="row-{{ item.student.id }}"
+        class="{% if item.report.status == 'NOT_OK' %}status-bad{% elif item.report.status == 'OK' %}status-ok{% endif %}">
+
+        <td>{{ item.student.name }}</td>
+        <td>{{ item.student.batch }}</td>
+
+        <td id="lc-{{ item.student.id }}">
+            {{ item.report.leetcode_count|default:"-" }}
+        </td>
+
+        <td>
+            {{ item.report.total_solved|default:"-" }}
+        </td>
+
+        <!-- <td id="li-{{ item.student.id }}">
+            {{ item.report.linkedin_last_post_date|default:"-" }}
+        </td> -->
+
+        <td id="status-{{ item.student.id }}">
+            {% if item.report.status == "OK" %}
+                <span class="badge ok">OK</span>
+            {% elif item.report.status == "NOT_OK" %}
+                <span class="badge bad">NOT OK</span>
+            {% else %}
+                -
+            {% endif %}
+        </td>
+
+        <td id="reason-{{ item.student.id }}">
+            {{ item.report.reason|default:"-" }}
+        </td>
+
+        <td>
+            <button class="btn-action" onclick="fetchData({{ item.student.id }})">
+                Fetch
+            </button>
+        </td>
+
+    </tr>
+    {% endfor %}
+    </tbody>
+</table>
+
+<script>
+function fetchData(studentId) {
+    fetch(`/ajax/fetch/${studentId}/`)
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById(`lc-${studentId}`).innerText = data.leetcode_count;
+            // document.getElementById(`li-${studentId}`).innerText = data.linkedin_date;
+            document.getElementById(`status-${studentId}`).innerHTML =
+                data.status === "OK"
+                ? '<span class="badge ok">OK</span>'
+                : '<span class="badge bad">NOT OK</span>';
+
+            document.getElementById(`reason-${studentId}`).innerText = data.reason;
+
+            const row = document.getElementById(`row-${studentId}`);
+            row.classList.remove("status-ok", "status-bad");
+
+            if (data.status === "OK") {
+                row.classList.add("status-ok");
+            } else {
+                row.classList.add("status-bad");
+            }
+        })
+        .catch(error => {
+            console.error("Error:", error);
+        });
+}
+</script>
+
+</body>
+</html>

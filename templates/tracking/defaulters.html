@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Defaulters</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            padding: 20px;
+            background: #f5f6fa;
+        }
+
+        h2 {
+            margin-bottom: 20px;
+        }
+
+        .top-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            align-items: center;
+        }
+
+        select, input, button {
+            padding: 8px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th {
+            background: #2f3640;
+            color: white;
+        }
+
+        th, td {
+            padding: 10px;
+            border: 1px solid #ddd;
+        }
+
+        tr:hover {
+            background: #f1f2f6;
+        }
+
+        .row-bad {
+            background-color: #ffe6e6;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<h2>Defaulters</h2>
+
+<div class="top-bar">
+    <form method="get">
+
+        <!-- Mode -->
+        <select name="mode">
+            <option value="week" {% if mode == "week" %}selected{% endif %}>Weekly</option>
+            <option value="7days" {% if mode == "7days" %}selected{% endif %}>Last 7 Days</option>
+        </select>
+
+        <!-- Date -->
+        <input type="date" name="week_start" value="{{ selected_week|date:'Y-m-d' }}">
+
+        <!-- Batch -->
+        <select name="batch">
+            <option value="">All Batches</option>
+            {% for b in batches %}
+                <option value="{{ b }}" {% if b == selected_batch %}selected{% endif %}>
+                    {{ b }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <button type="submit">Filter</button>
+    </form>
+
+    <a href="{% url 'student_list' %}">
+        <button>Back</button>
+    </a>
+</div>
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Batch</th>
+            <th>LeetCode</th>
+            <th>Reason</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for item in reports %}
+        <tr class="row-bad">
+            <td>{{ item.student.name }}</td>
+            <td>{{ item.student.batch }}</td>
+            <td>{{ item.data.leetcode_count }}</td>
+            <td>{{ item.data.reason }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="4" class="empty">No defaulters 🎉</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+</body>
+</html>
